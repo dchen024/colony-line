@@ -1,0 +1,8 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+# Background and scheduled functions live here, next to the Next.js app.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

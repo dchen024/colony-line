@@ -1,0 +1,80 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { systemPrompt } from "./prompt";
+import { type ToolContext, runTool, toolDefinitionsFor } from "./tools";
+
+export const AGENT_MODEL = process.env.AGENT_MODEL ?? "claude-opus-5-5";
+const MAX_STEPS = 6;
+
+const FALLBACK_REPLY =
+  "Sorry, I can't help with that here. For anything urgent, call the FFSC front desk at (707) 576-7999.";
+
+let _client: Anthropic | undefined;
+const client = () => (_client ??= new Anthropic());
+
+export type HistoryTurn = { role: "user" | "assistant"; text: string };
+
+/** Merge consecutive same-role turns so the conversation strictly alternates and starts with the user. */
+function toMessages(history: HistoryTurn[], latest: string): Anthropic.MessageParam[] {
+  const turns = [...history, { role: "user" as const, text: latest }];
+  const out: { role: "user" | "assistant"; text: string }[] = [];
+  for (const t of turns) {
+    if (!t.text?.trim()) continue;
+    const last = out.at(-1);
+    if (last && last.role === t.role) last.text += `\n${t.text}`;
+    else out.push({ ...t });
+  }
+  while (out[0]?.role === "assistant") out.shift();
+  return out.map((t) => ({ role: t.role, content: t.text }));
+}
+
+/**
+ * One inbound message → one reply. Our own loop on the stable Messages API, so every
+ * tool call goes through runTool (role re-check, validation, audit) before it executes.
+ */
+export async function runAgent(params: {
+  ctx: ToolContext;
+  history: HistoryTurn[];
+  text: string;
+}): Promise<{ reply: string; toolsUsed: string[] }> {
+  const { ctx } = params;
+  const tools = toolDefinitionsFor(ctx.actor);
+  const system = systemPrompt(ctx.actor, ctx.channel);
+  const messages = toMessages(params.history, params.text);
+  const toolsUsed: string[] = [];
+
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const response = await client().messages.create({
+      model: AGENT_MODEL,
+      max_tokens: 4000,
+      system,
+      tools,
+      messages,
+      output_config: { effort: "low" },
+      cache_control: { type: "ephemeral" },
+    });
+
+    if (response.stop_reason === "refusal") return { reply: FALLBACK_REPLY, toolsUsed };
+
+    const toolUses = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    if (response.stop_reason !== "tool_use" || toolUses.length === 0) {
+      const text = response.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("\n")
+        .trim();
+      return { reply: text || FALLBACK_REPLY, toolsUsed };
+    }
+
+    // Keep the assistant turn unchanged (including thinking blocks), then answer every tool call in one user turn.
+    messages.push({ role: "assistant", content: response.content });
+    const results = await Promise.all(
+      toolUses.map(async (t) => {
+        toolsUsed.push(t.name);
+        const r = await runTool(t.name, t.input, ctx);
+        return { type: "tool_result" as const, tool_use_id: t.id, content: r.content, is_error: r.isError };
+      }),
+    );
+    messages.push({ role: "user", content: results });
+  }
+  return { reply: "Sorry, that took too many steps. Could you say it a different way?", toolsUsed };
+}
