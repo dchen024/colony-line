@@ -229,13 +229,13 @@ const SLIDES: { key: string; render: () => React.ReactNode }[] = [
         </div>
         <div className="mt-10 grid gap-6 text-[15px] text-ink/75 md:grid-cols-3">
           <p className="s-item" style={I(11)}>
-            <b className="text-ink">17 tools</b>: site briefings, trap nights, counts, warnings, clinic availability, bookings, refunds, live clinic search.
+            <b className="text-ink">17 tools</b>, like brief a trapper, log a trap night, or book a clinic spot.
           </p>
           <p className="s-item" style={I(12)}>
-            <b className="text-ink">Guardrails in code</b>: hurt cats get the 24-hour vet first, only FFSC-approved numbers, no medical advice.
+            <b className="text-ink">Safety rules in code</b>. A hurt cat always gets the emergency vet first.
           </p>
           <p className="s-item" style={I(13)}>
-            <b className="text-ink">Every run traced</b> step by step with timings and tokens, live for coordinators.
+            <b className="text-ink">Every step is logged</b>, so staff can see exactly what it did.
           </p>
         </div>
       </div>
