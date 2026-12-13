@@ -58,7 +58,7 @@ send "Do you guys pick up stray cats?"
 send "There are about 6 cats behind the bakery on 4th St in Santa Rosa. One mom has kittens, none look hurt, and someone feeds them around 6pm."
 send "Can you fix my own cat? She also needs a dental cleaning. I'm in Petaluma."
 if [[ -n "${CAT_PHOTO:-}" && -f "${CAT_PHOTO/#\~/$HOME}" ]]; then
-  send_photo "${CAT_PHOTO/#\~/$HOME}" "Is this one fixed?"
+  send_photo "${CAT_PHOTO/#\~/$HOME}" "Are these cats fixed?"
 fi
 
 echo; echo "Part 2: sign in by sharing your phone number (you become the admin)."
