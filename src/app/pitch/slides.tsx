@@ -242,6 +242,27 @@ const SLIDES: { key: string; render: () => React.ReactNode }[] = [
     ),
   },
   {
+    key: "demo",
+    render: () => (
+      <div className="flex flex-1 flex-col justify-center">
+        <h2 className="s-item font-display text-6xl font-semibold tracking-tight">Live demo</h2>
+        <p className="s-item mt-4 max-w-2xl text-xl text-ink/70" style={I(1)}>
+          Real messages, the real assistant, real Whop sandbox payments. Every site, cat and person is made-up demo data.
+        </p>
+        <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <Node
+            i={2}
+            icon={<Logo name="telegram" size={22} />}
+            title="A neighbor on Telegram"
+            sub="Asks a question, reports cats, checks a photo for an ear tip, then signs in and books a clinic spot"
+          />
+          <Node i={3} tone="oak" icon={<span className="text-xl">🪤</span>} title="Maria, a trapper" sub="Pulls tonight's site briefing, logs a trap night, gets blocked on someone else's site" />
+          <Node i={4} tone="ink" icon={<span className="text-xl">📋</span>} title="Sam, the coordinator" sub="Watches it all in Live ops and accepts the drafts in one tap" />
+        </div>
+      </div>
+    ),
+  },
+  {
     key: "system",
     render: () => (
       <div className="flex flex-1 flex-col justify-center">
