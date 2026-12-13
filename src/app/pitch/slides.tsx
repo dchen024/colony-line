@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
-import { siClaude, siNetlify, siNextdotjs, siPostgresql, siTelegram, siWhatsapp } from "simple-icons";
+import { siClaude, siNetlify, siNextdotjs, siPostgresql, siTelegram } from "simple-icons";
 import { EarTipMark } from "../ear-tip-mark";
 
 /* ---------- brand marks ---------- */
@@ -11,7 +11,6 @@ type Icon = { path: string; hex: string; title: string };
 const BRAND: Record<string, Icon & { color?: string }> = {
   netlify: { ...siNetlify, color: "#05BDBA" },
   telegram: { ...siTelegram },
-  whatsapp: { ...siWhatsapp },
   claude: { ...siClaude },
   nextjs: { ...siNextdotjs },
   postgres: { ...siPostgresql },
@@ -113,10 +112,10 @@ const SLIDES: { key: string; render: () => React.ReactNode }[] = [
             {/* eslint-disable-next-line @next/next/no-img-element -- remote Commons image, credited below */}
             <img src={CAT_PHOTO} alt="A community cat with its left ear tipped" className="aspect-[4/5] w-full object-cover object-top" />
           </div>
-          <div className="absolute -bottom-4 -left-4 rounded-2xl bg-marigold-400 px-4 py-2 font-display font-semibold text-ink shadow-lg">
+          <div className="absolute -left-4 bottom-10 rounded-2xl bg-marigold-400 px-4 py-2 font-display font-semibold text-ink shadow-lg">
             Is she fixed? Look for an ear tip.
           </div>
-          <div className="mt-6 text-right text-[11px] text-ink/40">Photo: “Cat with Tipped Ear”, Wikimedia Commons</div>
+          <div className="mt-3 text-right text-[11px] text-ink/40">Photo: “Cat with Tipped Ear”, Wikimedia Commons</div>
         </div>
       </div>
     ),
@@ -178,9 +177,6 @@ const SLIDES: { key: string; render: () => React.ReactNode }[] = [
           <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/10">
             <Logo name="telegram" size={18} /> Telegram today
           </span>
-          <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 ring-1 ring-ink/10">
-            <Logo name="whatsapp" size={18} /> WhatsApp ready
-          </span>
           <span>
             <b className="text-ink">Nothing is official until staff accept it.</b>
           </span>
@@ -232,7 +228,6 @@ const SLIDES: { key: string; render: () => React.ReactNode }[] = [
               Channels
             </div>
             <Node i={2} icon={<Logo name="telegram" size={18} />} title="Telegram bot" sub="phone sign-in, photos, pins, reactions" />
-            <Node i={3} icon={<Logo name="whatsapp" size={18} />} title="WhatsApp Cloud API" sub="webhook built, awaiting Meta" />
             <Node i={4} icon={<span>💬</span>} title="Web simulator" sub="any role, no phone needed" />
             <Node i={5} icon={<span>📋</span>} title="Coordinator dashboard" sub="review queue, Live Ops, people" />
           </div>
@@ -297,9 +292,9 @@ const SLIDES: { key: string; render: () => React.ReactNode }[] = [
         <h2 className="s-item font-display text-5xl font-semibold tracking-tight">What&apos;s next for FFSC</h2>
         <ul className="mt-10 max-w-3xl space-y-5 text-xl text-ink/80">
           <li className="s-item flex items-center gap-3" style={I(1)}>
-            <Logo name="whatsapp" size={26} />
+            <span className="text-2xl">📞</span>
             <span>
-              <b className="text-ink">WhatsApp and the phone line</b> into the same queue.
+              <b className="text-ink">FFSC&apos;s phone line</b> into the same queue, so calls become drafts too.
             </span>
           </li>
           <li className="s-item flex items-center gap-3" style={I(2)}>

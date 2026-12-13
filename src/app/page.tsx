@@ -13,7 +13,7 @@ const ROLES: { who: string; does: string; sees: string }[] = [
 ];
 
 const STEPS = [
-  { title: "Someone messages FFSC", body: "On Telegram today, with WhatsApp and FFSC's phone line next. No new app to learn." },
+  { title: "Someone messages FFSC", body: "On Telegram, the app they already use. No new app to learn." },
   { title: "Colony Line knows who they are", body: "Invited staff and volunteers are recognized by phone number. Everyone else gets the public assistant." },
   { title: "It does only what their role allows", body: "A trapper can pull a briefing for their own site and no one else's. Out-of-scope requests are blocked and logged." },
   { title: "Nothing is official until staff accept it", body: "Reports, counts and warnings arrive as drafts. Clinic bookings confirm when the Whop payment clears." },

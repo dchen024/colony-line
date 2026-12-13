@@ -82,7 +82,7 @@ async function Queue() {
         <div>
           <h1 className="font-display text-2xl font-semibold">Review queue</h1>
           <p className="text-sm text-slate-500">
-            Everything the assistant saved from WhatsApp, Telegram, the phone line and the simulator. Nothing is official until you accept it.
+            Everything the assistant saved from Telegram and the simulator. Nothing is official until you accept it.
           </p>
         </div>
         <div className="flex items-center gap-2">
