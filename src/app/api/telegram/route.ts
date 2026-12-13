@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { resolveActor } from "@/lib/actor";
 import {
+  deleteTelegramMessage,
   downloadTelegramPhoto,
   parseTelegramUpdate,
   reactionFor,
@@ -34,6 +35,14 @@ export async function POST(request: Request) {
     const [link] = await d.select().from(schema.telegramLinks).where(eq(schema.telegramLinks.telegramUserId, event.userId)).limit(1);
 
     if (event.kind === "start") {
+      // Telegram clients can send /start twice when a chat is opened fresh. Keep the first,
+      // quietly delete the duplicate, and greet once.
+      const bucket = Math.floor(Date.now() / 20_000);
+      if (!(await firstTimeSeen(`tgstart:${event.chatId}:${bucket}`, "telegram"))) {
+        await deleteTelegramMessage(event.chatId, event.messageId);
+        return new Response("ok");
+      }
+      await firstTimeSeen(`tgstart:${event.chatId}:${bucket + 1}`, "telegram");
       if (link) {
         const actor = await resolveActor(link.phone);
         await sendTelegram(

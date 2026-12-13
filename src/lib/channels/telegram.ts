@@ -75,6 +75,16 @@ export function toTelegramHtml(text: string): string {
 
 const api = (method: string) => `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/${method}`;
 
+/** Bots may delete incoming messages in private chats. Best effort. */
+export async function deleteTelegramMessage(chatId: string, messageId: number): Promise<void> {
+  if (!process.env.TELEGRAM_BOT_TOKEN) return;
+  await fetch(api("deleteMessage"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, message_id: messageId }),
+  }).catch(() => undefined);
+}
+
 export async function sendTelegram(chatId: string, text: string, opts: { askForPhone?: boolean; removeKeyboard?: boolean } = {}) {
   if (!process.env.TELEGRAM_BOT_TOKEN) throw new Error("TELEGRAM_BOT_TOKEN is not set");
   const reply_markup = opts.askForPhone
