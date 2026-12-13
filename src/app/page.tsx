@@ -65,7 +65,7 @@ export default function Home() {
           <div className="mx-auto max-w-6xl px-5 py-16">
             <h2 className="font-display text-3xl font-semibold">One number, four kinds of people</h2>
             <p className="mt-2 max-w-2xl text-ink/70">
-              Colony Line is invite-only for volunteers and staff. An admin adds a phone number and picks a role. The role decides what the
+              Anyone can message Colony Line. Volunteers and staff are invited: an admin adds their phone number and picks a role. The role decides what the
               assistant will do and what it will show.
             </p>
             <div className="mt-8 overflow-x-auto">

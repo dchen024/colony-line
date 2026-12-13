@@ -183,7 +183,7 @@ const SLIDES: { key: string; render: () => React.ReactNode }[] = [
       <div className="flex flex-1 flex-col justify-center">
         <h2 className="s-item font-display text-5xl font-semibold tracking-tight">One assistant, four kinds of people</h2>
         <p className="s-item mt-4 max-w-3xl text-lg text-ink/70" style={I(1)}>
-          Invite-only by phone number. The role an admin assigns decides what the assistant will do and what it will show.
+          Anyone can message it. Volunteers and staff are invited by phone number, and the role an admin assigns decides what the assistant will do and show.
         </p>
         <div className="mt-10 grid gap-4 md:grid-cols-4">
           {(
