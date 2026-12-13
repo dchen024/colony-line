@@ -2,8 +2,11 @@
 
 **Every text from the field becomes a record.**
 
+[![Watch the 3-minute demo](https://img.youtube.com/vi/iUn7alNt7dg/maxresdefault.jpg)](https://youtu.be/iUn7alNt7dg)
+
 Colony Line is a messaging assistant for Forgotten Felines of Sonoma County (FFSC), a spay and neuter clinic for community cats. Trappers, caretakers and neighbors text it the way they already text staff. It answers questions from FFSC's approved facts, turns messy updates into draft records, books and takes deposits for clinic spots, and puts everything in front of staff to accept in one tap.
 
+- Demo video (3 min): https://youtu.be/iUn7alNt7dg
 - Live site: https://colony-line.netlify.app
 - Try it on Telegram: [@ffsc_colony_line_bot](https://t.me/ffsc_colony_line_bot)
 - Simulator (message as any role, no phone needed): https://colony-line.netlify.app/simulator
