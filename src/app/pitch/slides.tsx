@@ -88,7 +88,40 @@ const Flow = ({ i, down }: { i: number; down?: boolean }) => (
 
 /* ---------- slides ---------- */
 
-const CAT_PHOTO = "https://commons.wikimedia.org/wiki/Special:FilePath/Cat_with_Tipped_Ear.jpg?width=900";
+/** Title slide: the product in one glance, a trapper's text on Telegram and what Colony Line does with it. */
+function TitlePhone() {
+  return (
+    <div className="s-item mx-auto w-full max-w-[340px]" style={I(2)}>
+      <div className="overflow-hidden rounded-[2.2rem] border-[9px] border-ink bg-[#e7eedf] shadow-[0_30px_60px_-28px_rgba(30,42,58,0.65)]">
+        <div className="flex items-center gap-2.5 bg-white px-4 py-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-oak-600">
+            <EarTipMark className="h-5 w-5 text-white" />
+          </div>
+          <div className="leading-tight">
+            <div className="text-sm font-bold">FFSC Colony Line</div>
+            <div className="text-[11px] text-ink/50">bot</div>
+          </div>
+          <Logo name="telegram" size={18} />
+        </div>
+        <div className="space-y-2.5 px-3 py-4 text-[13.5px] leading-snug">
+          <div className="relative ml-auto w-[85%] rounded-2xl rounded-br-md bg-[#d7f5c8] px-3 py-2">
+            set 3 last nite at mill creek got 2, saw 4 more. big dog next door
+            <span className="title-react absolute -bottom-3 left-2 rounded-full bg-white px-1.5 text-sm shadow ring-1 ring-ink/10">
+              <span className="react-seen">👀</span>
+              <span className="react-done">✍</span>
+            </span>
+          </div>
+          <div className="title-reply w-[88%] rounded-2xl rounded-bl-md bg-white px-3 py-2 shadow-sm">
+            Got it: Mill Creek, last night, 3 set, 2 caught, 4 still seen. Dog warning flagged. Saved for Sam to review.
+          </div>
+          <div className="title-draft flex items-center gap-2 rounded-xl bg-marigold-400 px-3 py-2 font-bold text-ink">
+            📝 2 drafts in the review queue
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const SLIDES: { key: string; render: () => React.ReactNode }[] = [
   {
@@ -107,16 +140,7 @@ const SLIDES: { key: string; render: () => React.ReactNode }[] = [
             An assistant for Forgotten Felines of Sonoma County, a spay and neuter clinic for community cats since 1990.
           </p>
         </div>
-        <div className="s-item relative" style={I(2)}>
-          <div className="overflow-hidden rounded-[2rem] shadow-[0_30px_60px_-30px_rgba(30,42,58,0.6)]">
-            {/* eslint-disable-next-line @next/next/no-img-element -- remote Commons image, credited below */}
-            <img src={CAT_PHOTO} alt="A community cat with its left ear tipped" className="aspect-[4/5] w-full object-cover object-top" />
-          </div>
-          <div className="absolute -left-4 bottom-10 rounded-2xl bg-marigold-400 px-4 py-2 font-display font-semibold text-ink shadow-lg">
-            Is she fixed? Look for an ear tip.
-          </div>
-          <div className="mt-3 text-right text-[11px] text-ink/40">Photo: “Cat with Tipped Ear”, Wikimedia Commons</div>
-        </div>
+        <TitlePhone />
       </div>
     ),
   },
@@ -290,27 +314,23 @@ const SLIDES: { key: string; render: () => React.ReactNode }[] = [
     render: () => (
       <div className="flex flex-1 flex-col justify-center">
         <h2 className="s-item font-display text-5xl font-semibold tracking-tight">What&apos;s next for FFSC</h2>
-        <ul className="mt-10 max-w-3xl space-y-5 text-xl text-ink/80">
-          <li className="s-item flex items-center gap-3" style={I(1)}>
-            <span className="text-2xl">📞</span>
-            <span>
-              <b className="text-ink">FFSC&apos;s phone line</b> into the same queue, so calls become drafts too.
-            </span>
-          </li>
-          <li className="s-item flex items-center gap-3" style={I(2)}>
-            <span className="text-2xl">🗂</span>
-            <span>
-              <b className="text-ink">Accepted drafts go straight into Beacon</b>, FFSC&apos;s own database.
-            </span>
-          </li>
-          <li className="s-item flex items-center gap-3" style={I(3)}>
-            <span className="text-2xl">📅</span>
-            <span>
-              <b className="text-ink">The real clinic calendar</b>, and Spanish by default.
-            </span>
-          </li>
-        </ul>
-        <div className="s-item mt-14 flex flex-wrap items-center gap-4" style={I(4)}>
+        <ol className="mt-10 grid max-w-4xl gap-5 text-lg text-ink/80 md:grid-cols-2">
+          {(
+            [
+              ["This week", "Walk FFSC's staff through it", "The front desk and trapping coordinator try the review queue and Live ops on a copy of real data."],
+              ["Next two weeks", "Field pilot with trappers", "3 to 5 volunteer trappers use the bot. We measure drafts accepted as-is vs. edited, and staff minutes saved."],
+              ["Then", "Send drafts into Beacon", "Accepted drafts flow into FFSC's own database and review queues, starting on staging."],
+              ["After that", "Phone line and Spanish", "FFSC's phone intake into the same queue, and a Spanish-language line for neighbors."],
+            ] as const
+          ).map(([when, t, d], n) => (
+            <li key={t} className="s-item rounded-2xl bg-white p-5 ring-1 ring-ink/10" style={I(n + 1)}>
+              <div className="text-sm font-bold text-oak-600">{when}</div>
+              <div className="mt-1 font-display text-xl font-semibold text-ink">{t}</div>
+              <p className="mt-1 text-[15px] text-ink/70">{d}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="s-item mt-10 flex flex-wrap items-center gap-4" style={I(5)}>
           <Link href="/" className="rounded-full bg-oak-600 px-5 py-3 font-bold text-white">
             colony-line.netlify.app
           </Link>

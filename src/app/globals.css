@@ -91,3 +91,18 @@ body {
   .slide, .slide .s-item { transition: opacity 0.2s ease; transform: none !important; }
   .slide[data-active="true"] .flow-dot { animation: none; }
 }
+
+/* Title slide product shot: 👀 while working, then ✍ when the draft is saved, reply and draft appear */
+.slide .title-reply, .slide .title-draft { opacity: 0; transform: translateY(6px); }
+.slide[data-active="true"] .title-reply { animation: rise 0.45s ease-out 1.6s forwards; }
+.slide[data-active="true"] .title-draft { animation: rise 0.45s ease-out 2.3s forwards; }
+.slide .react-done { display: none; }
+.slide[data-active="true"] .react-seen { animation: react-out 0.01s linear 1.5s forwards; }
+.slide[data-active="true"] .react-done { display: inline; opacity: 0; animation: react-in 0.3s ease-out 1.5s forwards; }
+@keyframes react-out { to { display: none; width: 0; opacity: 0; } }
+@keyframes react-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .slide .title-reply, .slide .title-draft { opacity: 1; transform: none; animation: none !important; }
+  .slide .react-seen { display: none; }
+  .slide .react-done { display: inline; opacity: 1; animation: none !important; }
+}
