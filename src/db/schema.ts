@@ -287,7 +287,7 @@ export const telegramLinks = pgTable("telegram_links", {
 
 /** One row per inbound message the agent handles, with a live step-by-step trace for Live Ops. */
 export type RunStep = {
-  kind: "received" | "identified" | "keyword" | "model" | "tool" | "reply";
+  kind: "received" | "identified" | "keyword" | "photo" | "model" | "tool" | "reply";
   label: string;
   status: "running" | "done" | "blocked" | "error";
   ms?: number;

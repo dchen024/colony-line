@@ -1,28 +1,42 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Sonoma dusk field kit */
+@theme {
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-ink: #1e2a3a; /* twilight: trapping happens at dusk */
+  --color-chalk: #fafbfc;
+  --color-fog: #e8edf2;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* oak leaf green, the primary action color */
+  --color-oak-50: #f1f5ec;
+  --color-oak-100: #e1ead6;
+  --color-oak-200: #c5d6b0;
+  --color-oak-300: #a2bd83;
+  --color-oak-400: #7f9f5c;
+  --color-oak-500: #627f42;
+  --color-oak-600: #4e6b3a;
+  --color-oak-700: #405a30;
+  --color-oak-800: #344927;
+  --color-oak-900: #283920;
+
+  /* trap-tag marigold, used sparingly for attention */
+  --color-marigold-100: #fdf3d0;
+  --color-marigold-300: #f7d76d;
+  --color-marigold-400: #f2c230;
+  --color-marigold-600: #b98a0a;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-chalk);
+  color: var(--color-ink);
+  font-family: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-marigold-400);
+  outline-offset: 2px;
 }
 
 /* Live Ops: new items slide in */
@@ -31,3 +45,18 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-slide-in { animation: slide-in 0.35s ease-out; }
+
+/* Landing hero: a trapper's text becomes a record, once, on load */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero-step { opacity: 0; animation: rise 0.5s ease-out forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-in, .hero-step { animation: none; opacity: 1; }
+  .animate-pulse { animation: none; }
+}
+
+/* Hold the hero animation until it's on screen */
+.hero-wait .hero-step { animation-play-state: paused; }

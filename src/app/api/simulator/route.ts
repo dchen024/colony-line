@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db/client";
 import { handleInbound } from "@/lib/inbound";
+import { type Photo, isAllowedImage, parseDataUrl, savePhoto } from "@/lib/photos";
 import { ROLE_LABELS } from "@/lib/roles";
 
 /**
@@ -36,13 +37,14 @@ const Body = z.object({
   text: z.string().max(1000),
   lat: z.number().optional(),
   lng: z.number().optional(),
+  photo: z.string().max(6_000_000).optional(), // data URL, resized in the browser
 });
 
 export async function POST(request: Request) {
   if (!enabled()) return Response.json({ error: "disabled" }, { status: 404 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad request" }, { status: 400 });
-  const { persona, sessionId, text, lat, lng } = parsed.data;
+  const { persona, sessionId, text, lat, lng, photo } = parsed.data;
 
   // Public persona gets its own per-browser "number" so conversations don't mix.
   const phone = persona === "public" ? `sim:${sessionId}` : persona;
@@ -51,7 +53,13 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { reply, actor, toolsUsed } = await handleInbound({ channel: "web", phone, text, lat, lng });
+    let photos: Photo[] = [];
+    if (photo) {
+      const img = parseDataUrl(photo);
+      if (!img || !isAllowedImage(img.mediaType)) return Response.json({ error: "That image type isn't supported." }, { status: 400 });
+      photos = [await savePhoto(img.bytes, img.mediaType, { channel: "web", phone })];
+    }
+    const { reply, actor, toolsUsed } = await handleInbound({ channel: "web", phone, text, lat, lng, photos });
     return Response.json({ reply, role: actor.role, toolsUsed });
   } catch (err) {
     console.error("simulator failed", err);

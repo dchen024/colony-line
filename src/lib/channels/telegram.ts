@@ -4,29 +4,32 @@ import { toE164 } from "@/lib/phone";
 /** Telegram Bot API channel. */
 
 export type TelegramEvent =
-  | { kind: "start"; updateId: number; chatId: string; userId: string; firstName?: string }
-  | { kind: "contact"; updateId: number; chatId: string; userId: string; phone: string | null; ownContact: boolean }
+  | { kind: "start"; updateId: number; chatId: string; userId: string; messageId: number; firstName?: string }
+  | { kind: "contact"; updateId: number; chatId: string; userId: string; messageId: number; phone: string | null; ownContact: boolean }
   | {
       kind: "message";
       updateId: number;
       chatId: string;
       userId: string;
+      messageId: number;
       text: string;
       lat: number | null;
       lng: number | null;
+      photoFileId?: string;
     }
   | { kind: "ignore"; updateId: number };
 
 type TgUpdate = {
   update_id: number;
   message?: {
+    message_id: number;
     chat: { id: number; type: string };
     from?: { id: number; first_name?: string; is_bot?: boolean };
     text?: string;
     caption?: string;
     location?: { latitude: number; longitude: number };
     contact?: { phone_number: string; user_id?: number };
-    photo?: unknown[];
+    photo?: { file_id: string; width: number; height: number; file_size?: number }[];
   };
 };
 
@@ -39,7 +42,7 @@ export function verifyTelegramSecret(header: string | null, secret: string | und
 export function parseTelegramUpdate(update: TgUpdate): TelegramEvent {
   const m = update.message;
   if (!m || !m.from || m.from.is_bot || m.chat.type !== "private") return { kind: "ignore", updateId: update.update_id };
-  const base = { updateId: update.update_id, chatId: String(m.chat.id), userId: String(m.from.id) };
+  const base = { updateId: update.update_id, chatId: String(m.chat.id), userId: String(m.from.id), messageId: m.message_id };
 
   if (m.contact) {
     const raw = m.contact.phone_number.startsWith("+") ? m.contact.phone_number : `+${m.contact.phone_number}`;
@@ -50,7 +53,12 @@ export function parseTelegramUpdate(update: TgUpdate): TelegramEvent {
     const { latitude: lat, longitude: lng } = m.location;
     return { kind: "message", ...base, text: `[shared a location pin at ${lat.toFixed(5)}, ${lng.toFixed(5)}]`, lat, lng };
   }
-  if (m.photo) return { kind: "message", ...base, text: m.caption ? `[sent a photo] ${m.caption}` : "[sent a photo]", lat: null, lng: null };
+  if (m.photo?.length) {
+    // Telegram sends several sizes; take the largest that stays well under the image limit.
+    const sizes = [...m.photo].sort((a, b) => b.width * b.height - a.width * a.height);
+    const pick = sizes.find((p) => (p.file_size ?? 0) < 4_000_000) ?? sizes[sizes.length - 1];
+    return { kind: "message", ...base, text: m.caption ?? "", lat: null, lng: null, photoFileId: pick.file_id };
+  }
   if (m.text) return { kind: "message", ...base, text: m.text, lat: null, lng: null };
   return { kind: "ignore", updateId: update.update_id };
 }
@@ -100,4 +108,42 @@ export async function sendTyping(chatId: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chatId, action: "typing" }),
   }).catch(() => {});
+}
+
+/** Download a photo someone sent the bot. */
+export async function downloadTelegramPhoto(fileId: string): Promise<{ bytes: ArrayBuffer; mediaType: string }> {
+  const meta = await fetch(api("getFile"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ file_id: fileId }),
+  });
+  const json = (await meta.json()) as { ok: boolean; result?: { file_path?: string } };
+  const path = json.result?.file_path;
+  if (!json.ok || !path) throw new Error("Telegram getFile failed");
+  const res = await fetch(`https://api.telegram.org/file/bot${process.env.TELEGRAM_BOT_TOKEN}/${path}`);
+  if (!res.ok) throw new Error(`Telegram file download failed: ${res.status}`);
+  const ext = path.split(".").pop()?.toLowerCase();
+  const mediaType = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+  return { bytes: await res.arrayBuffer(), mediaType };
+}
+
+/**
+ * React to someone's message with an emoji (Telegram allows a fixed set of 73, e.g. 👀 ✍ ⚡ 👍 🗿; 🚫 ❌ 🛑 are not).
+ * Best effort: a failed reaction never blocks the reply.
+ */
+export async function reactTo(chatId: string, messageId: number, emoji: string) {
+  if (!process.env.TELEGRAM_BOT_TOKEN) return;
+  await fetch(api("setMessageReaction"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, message_id: messageId, reaction: [{ type: "emoji", emoji }] }),
+  }).catch(() => {});
+}
+
+/** The reaction that sums up what the assistant did with a message. */
+export function reactionFor(toolsUsed: string[], blocked: boolean): string {
+  if (blocked) return "🗿";
+  if (toolsUsed.includes("book_slot")) return "⚡";
+  if (toolsUsed.some((t) => ["report_cats", "log_trap_night", "add_count", "add_warning"].includes(t))) return "✍";
+  return "👍";
 }

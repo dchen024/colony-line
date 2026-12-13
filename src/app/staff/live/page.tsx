@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Live ops · Colony Line" };
 
 export default function LivePage() {
   return (
-    <Suspense fallback={<p className="p-8 text-stone-500">Loading…</p>}>
+    <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>
       <Live />
     </Suspense>
   );

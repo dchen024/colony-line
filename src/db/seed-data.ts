@@ -194,5 +194,5 @@ export const SEED_APPROVED_REFERRALS = [
   { service: "owned pet spay/neuter", town: null, name: "Sonoma County Animal Services (Love Me, Fix Me vouchers)", phone: "+17075657100", address: null, hours: null },
 ] as const;
 
-/** Booking prices in cents. $50/cat is FFSC's approved contribution; the trapper deposit is a placeholder. */
-export const PRICES = { publicCommunityPerCat: 5000, trapperDepositPerCat: 1000 } as const;
+/** Booking prices in cents. $50/cat: FFSC's suggested contribution, and the refundable trapper deposit. */
+export const PRICES = { publicCommunityPerCat: 5000, trapperDepositPerCat: 5000 } as const;

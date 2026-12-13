@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Review queue · Colony Line" };
 
 export default function StaffPage() {
   return (
-    <Suspense fallback={<p className="p-8 text-stone-500">Loading…</p>}>
+    <Suspense fallback={<p className="p-8 text-slate-500">Loading…</p>}>
       <Queue />
     </Suspense>
   );
@@ -70,6 +70,7 @@ async function Queue() {
         createdAgo: ago(draft.createdAt),
         urgent: p.urgent === true,
         pin: pin && typeof pin.lat === "number" ? pin : null,
+        photos: Array.isArray(p.photos) ? (p.photos as unknown[]).filter((k): k is string => typeof k === "string") : [],
         fields: editableFields(p),
       };
     })
@@ -79,19 +80,19 @@ async function Queue() {
     <StaffShell user={user} active="queue">
       <div className="mb-4 flex items-end justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Review queue</h1>
-          <p className="text-sm text-stone-500">
+          <h1 className="font-display text-2xl font-semibold">Review queue</h1>
+          <p className="text-sm text-slate-500">
             Everything the assistant saved from WhatsApp, Telegram, the phone line and the simulator. Nothing is official until you accept it.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <AutoRefresh />
-          <span className="rounded-full bg-white px-3 py-1 text-sm text-stone-600 shadow-sm">{views.length} waiting</span>
+          <span className="rounded-full bg-white px-3 py-1 text-sm text-slate-600 shadow-sm">{views.length} waiting</span>
         </div>
       </div>
 
       {views.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center text-stone-500">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
           All caught up. New reports show up here within about 2 seconds.
         </div>
       ) : (
@@ -104,15 +105,15 @@ async function Queue() {
 
       {reviewed.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Recently reviewed</h2>
-          <ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white text-sm">
+          <h2 className="mb-2 text-sm font-semibold text-slate-500">Recently reviewed</h2>
+          <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white text-sm">
             {reviewed.map(({ draft, reviewer }) => (
               <li key={draft.id} className="flex items-center gap-2 px-4 py-2">
-                <span className={draft.status === "rejected" ? "text-stone-400" : "text-emerald-700"}>
+                <span className={draft.status === "rejected" ? "text-slate-400" : "text-oak-700"}>
                   {draft.status === "rejected" ? "✕" : "✓"}
                 </span>
                 <span className="capitalize">{draft.kind.replace("_", " ")}</span>
-                <span className="text-stone-400">
+                <span className="text-slate-400">
                   {draft.status} by {reviewer?.name ?? "someone"} · {draft.reviewedAt ? ago(draft.reviewedAt) : ""}
                 </span>
               </li>

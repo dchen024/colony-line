@@ -1,7 +1,16 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { resolveActor } from "@/lib/actor";
-import { parseTelegramUpdate, sendTelegram, sendTyping, verifyTelegramSecret } from "@/lib/channels/telegram";
+import {
+  downloadTelegramPhoto,
+  parseTelegramUpdate,
+  reactionFor,
+  reactTo,
+  sendTelegram,
+  sendTyping,
+  verifyTelegramSecret,
+} from "@/lib/channels/telegram";
+import { type Photo, savePhoto } from "@/lib/photos";
 import { firstTimeSeen, handleInbound } from "@/lib/inbound";
 import { ROLE_LABELS } from "@/lib/roles";
 
@@ -73,16 +82,27 @@ export async function POST(request: Request) {
 
     // Regular message → same pipeline as every other channel.
     const phone = link?.phone ?? `tg:${event.userId}`;
-    await sendTyping(event.chatId);
-    const { reply } = await handleInbound({
+    await Promise.all([sendTyping(event.chatId), reactTo(event.chatId, event.messageId, "👀")]);
+    let photos: Photo[] = [];
+    if (event.photoFileId) {
+      try {
+        const file = await downloadTelegramPhoto(event.photoFileId);
+        photos = [await savePhoto(file.bytes, file.mediaType, { channel: "telegram", phone })];
+      } catch (err) {
+        console.error("telegram photo failed", err);
+      }
+    }
+    const { reply, toolsUsed, blocked } = await handleInbound({
       channel: "telegram",
       phone,
       text: event.text,
       providerId: `tg:${event.updateId}`,
       lat: event.lat,
       lng: event.lng,
+      photos,
     });
     if (reply) await sendTelegram(event.chatId, reply);
+    await reactTo(event.chatId, event.messageId, reactionFor(toolsUsed, !!blocked));
   } catch (err) {
     console.error("telegram inbound failed", err);
   }

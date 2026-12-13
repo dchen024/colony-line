@@ -15,6 +15,8 @@ export type ToolContext = {
   lat?: number | null;
   lng?: number | null;
   sourceRef?: string;
+  /** Photos sent with this message (Blob keys); attached to any draft it creates. */
+  photoKeys?: string[];
 };
 
 type ToolDef<S extends z.ZodType> = {
@@ -62,7 +64,7 @@ async function createDraft(
       phone: ctx.actor.phone,
       placeId: opts.placeId ?? null,
       assignmentId: opts.assignmentId ?? null,
-      payload,
+      payload: ctx.photoKeys?.length ? { ...payload, photos: ctx.photoKeys } : payload,
       confidence: opts.confidence ?? null,
       sourceRef: ctx.sourceRef ?? null,
     })

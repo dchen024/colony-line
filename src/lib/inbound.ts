@@ -5,6 +5,7 @@ import { runAgent, type HistoryTurn } from "./agent/run";
 import { RunTrace } from "./agent/trace";
 import { ROLE_LABELS } from "./roles";
 import type { Channel } from "./phone";
+import type { Photo } from "./photos";
 import { createLoginLink } from "./auth";
 import { type Actor, canUseDashboard } from "./roles";
 
@@ -16,6 +17,8 @@ export type InboundMessage = {
   lat?: number | null;
   lng?: number | null;
   mediaUrls?: string[];
+  /** Photos already saved to Blobs; Claude sees them with this message. */
+  photos?: Photo[];
 };
 
 const HISTORY_WINDOW_MS = 6 * 60 * 60 * 1000; // conversation memory: last 6 hours
@@ -54,14 +57,17 @@ async function overPublicRateLimit(phone: string): Promise<boolean> {
  * run the agent with that role's tools, store and return the reply.
  * The caller delivers the reply on its own channel.
  */
-export async function handleInbound(msg: InboundMessage): Promise<{ reply: string | null; actor: Actor; toolsUsed: string[] }> {
+export async function handleInbound(
+  msg: InboundMessage,
+): Promise<{ reply: string | null; actor: Actor; toolsUsed: string[]; blocked?: boolean }> {
   const d = db();
   const actor = await resolveActor(msg.phone);
   const history = await recentHistory(msg.phone);
 
+  const photoCount = msg.photos?.length ?? 0;
   const text =
-    msg.text.trim() ||
-    (msg.lat != null && msg.lng != null ? "[shared a location pin]" : msg.mediaUrls?.length ? "[sent a photo]" : "");
+    (photoCount && msg.text.trim() ? `[sent a photo] ${msg.text.trim()}` : msg.text.trim()) ||
+    (msg.lat != null && msg.lng != null ? "[shared a location pin]" : photoCount || msg.mediaUrls?.length ? "[sent a photo]" : "");
 
   await d.insert(schema.messages).values({
     personId: actor.role === "public" ? null : actor.personId,
@@ -69,7 +75,7 @@ export async function handleInbound(msg: InboundMessage): Promise<{ reply: strin
     channel: msg.channel,
     direction: "in",
     body: text,
-    mediaUrls: msg.mediaUrls ?? [],
+    mediaUrls: msg.photos?.map((p) => p.key) ?? msg.mediaUrls ?? [],
     lat: msg.lat ?? null,
     lng: msg.lng ?? null,
     providerSid: msg.providerId ?? null,
@@ -84,7 +90,8 @@ export async function handleInbound(msg: InboundMessage): Promise<{ reply: strin
     actorName: actor.role === "public" ? null : actor.name,
     input: text.slice(0, 500),
   });
-  await trace.add("received", `Message on ${msg.channel}`);
+  await trace.add("received", photoCount ? `Photo on ${msg.channel}` : `Message on ${msg.channel}`);
+  if (photoCount) await trace.add("photo", `${photoCount} photo saved`);
   await trace.add("identified", actor.role === "public" ? "Public (not invited)" : `${actor.name} · ${ROLE_LABELS[actor.role]}`);
 
   try {
@@ -126,13 +133,14 @@ async function respond(msg: InboundMessage, actor: Actor, history: HistoryTurn[]
     return { reply: null, actor, toolsUsed: [] };
   }
 
-  const { reply, toolsUsed } = await runAgent({
-    ctx: { actor, channel: msg.channel, lat: msg.lat, lng: msg.lng, sourceRef: msg.providerId },
+  const { reply, toolsUsed, blocked } = await runAgent({
+    ctx: { actor, channel: msg.channel, lat: msg.lat, lng: msg.lng, sourceRef: msg.providerId, photoKeys: msg.photos?.map((p) => p.key) ?? [] },
     history,
     text,
     trace,
+    photos: msg.photos,
   });
-  return storeReply(msg, actor, reply, toolsUsed);
+  return { ...(await storeReply(msg, actor, reply, toolsUsed)), blocked };
 }
 
 async function storeReply(msg: InboundMessage, actor: Actor, reply: string, toolsUsed: string[]) {

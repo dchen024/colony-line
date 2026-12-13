@@ -49,7 +49,7 @@ const ROLE: Record<string, string> = {
   clinic_coordinator: "Clinic coord.",
   admin: "Admin",
 };
-const STEP_ICON: Record<string, string> = { received: "📩", identified: "🪪", keyword: "⌨️", model: "🧠", tool: "🛠", reply: "💬" };
+const STEP_ICON: Record<string, string> = { received: "📩", identified: "🪪", keyword: "⌨️", photo: "📷", model: "🧠", tool: "🛠", reply: "💬" };
 
 const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
@@ -105,10 +105,10 @@ function describe(e: Event): { icon: string; text: string; tone: "ok" | "money" 
 }
 
 const TONE = {
-  ok: "border-l-emerald-500",
+  ok: "border-l-oak-500",
   money: "border-l-violet-500",
   warn: "border-l-amber-500",
-  info: "border-l-stone-300",
+  info: "border-l-slate-300",
 };
 
 function StepChip({ step }: { step: Step }) {
@@ -119,7 +119,7 @@ function StepChip({ step }: { step: Step }) {
         ? "border-red-300 bg-red-50 text-red-800"
         : step.status === "error"
           ? "border-amber-300 bg-amber-50 text-amber-800"
-          : "border-emerald-200 bg-emerald-50 text-emerald-900";
+          : "border-oak-200 bg-oak-50 text-oak-900";
   const icon = step.status === "blocked" ? "⛔" : STEP_ICON[step.kind] ?? "•";
   return (
     <span
@@ -141,32 +141,32 @@ function RunCard({ run, isNew }: { run: Run; isNew: boolean }) {
   return (
     <div
       className={`${isNew ? "animate-slide-in" : ""} rounded-2xl border bg-white p-3 shadow-sm ${
-        running ? "border-sky-300 ring-2 ring-sky-100" : blocked ? "border-red-200" : "border-stone-200"
+        running ? "border-sky-300 ring-2 ring-sky-100" : blocked ? "border-red-200" : "border-slate-200"
       }`}
     >
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 text-left">
-        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${running ? "animate-pulse bg-sky-500" : run.status === "error" ? "bg-amber-500" : blocked ? "bg-red-500" : "bg-emerald-500"}`} />
-        <span className="text-xs font-semibold text-stone-800">{run.actorName ?? "Unknown number"}</span>
-        <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">{ROLE[run.role] ?? run.role}</span>
-        <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-600">{CHANNEL[run.channel] ?? run.channel}</span>
-        <span className="ml-auto text-[10px] text-stone-400">
+        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${running ? "animate-pulse bg-sky-500" : run.status === "error" ? "bg-amber-500" : blocked ? "bg-red-500" : "bg-oak-500"}`} />
+        <span className="text-xs font-semibold text-slate-800">{run.actorName ?? "Unknown number"}</span>
+        <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">{ROLE[run.role] ?? run.role}</span>
+        <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">{CHANNEL[run.channel] ?? run.channel}</span>
+        <span className="ml-auto text-[10px] text-slate-400">
           {clock(run.startedAt)}
           {total !== null && ` · ${total.toFixed(1)}s`}
           {run.tokensIn + run.tokensOut > 0 && ` · ${(run.tokensIn + run.tokensOut).toLocaleString()} tok`}
         </span>
       </button>
-      <p className="mt-1.5 line-clamp-2 text-sm text-stone-700">“{run.input}”</p>
+      <p className="mt-1.5 line-clamp-2 text-sm text-slate-700">“{run.input}”</p>
       <div className="mt-2 flex flex-wrap items-center gap-1">
         {run.steps.map((s, i) => (
           <span key={i} className="flex items-center gap-1">
-            {i > 0 && <span className="text-[10px] text-stone-300">→</span>}
+            {i > 0 && <span className="text-[10px] text-slate-300">→</span>}
             <StepChip step={s} />
           </span>
         ))}
         {running && <span className="ml-1 text-[11px] text-sky-600">working…</span>}
       </div>
       {open && (
-        <div className="mt-2 space-y-1 rounded-xl bg-stone-50 p-2 text-xs text-stone-600">
+        <div className="mt-2 space-y-1 rounded-xl bg-slate-50 p-2 text-xs text-slate-600">
           {run.steps
             .filter((s) => s.detail)
             .map((s, i) => (
@@ -187,10 +187,10 @@ function RunCard({ run, isNew }: { run: Run; isNew: boolean }) {
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white px-4 py-3 shadow-sm">
-      <div className="text-[11px] font-medium uppercase tracking-wide text-stone-400">{label}</div>
-      <div className="mt-0.5 text-2xl font-semibold tabular-nums text-stone-900">{value}</div>
-      {hint && <div className="text-[11px] text-stone-400">{hint}</div>}
+    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className="text-[11px] font-medium text-slate-400">{label}</div>
+      <div className="mt-0.5 text-2xl font-semibold tabular-nums text-slate-900">{value}</div>
+      {hint && <div className="text-[11px] text-slate-400">{hint}</div>}
     </div>
   );
 }
@@ -238,7 +238,7 @@ export function LiveOps() {
     };
   }, [router]);
 
-  if (!data) return <p className="text-stone-500">Connecting to live feed…</p>;
+  if (!data) return <p className="text-slate-500">Connecting to live feed…</p>;
   const c = data.counters;
   const events = data.events.map((e) => ({ e, d: describe(e) })).filter(({ d }) => filter === "all" || d.tone === filter);
 
@@ -246,11 +246,11 @@ export function LiveOps() {
     <div>
       <div className="mb-4 flex items-end justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Live ops</h1>
-          <p className="text-sm text-stone-500">Every message the assistant handles, step by step, plus everything it changes.</p>
+          <h1 className="font-display text-2xl font-semibold">Live ops</h1>
+          <p className="text-sm text-slate-500">Every message the assistant handles, step by step, plus everything it changes.</p>
         </div>
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${online ? "bg-emerald-50 text-emerald-700" : "bg-stone-200 text-stone-500"}`}>
-          <span className={`h-2 w-2 rounded-full ${online ? "animate-pulse bg-emerald-500" : "bg-stone-400"}`} />
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${online ? "bg-oak-50 text-oak-700" : "bg-slate-200 text-slate-500"}`}>
+          <span className={`h-2 w-2 rounded-full ${online ? "animate-pulse bg-oak-500" : "bg-slate-400"}`} />
           {online ? "Live" : "Reconnecting…"}
         </span>
       </div>
@@ -266,9 +266,9 @@ export function LiveOps() {
 
       <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Agent runs</h2>
+          <h2 className="mb-2 text-sm font-semibold text-slate-500">Agent runs</h2>
           <div className="flex flex-col gap-2">
-            {data.runs.length === 0 && <p className="text-sm text-stone-400">No messages yet. Send one from Telegram or the simulator.</p>}
+            {data.runs.length === 0 && <p className="text-sm text-slate-400">No messages yet. Send one from Telegram or the simulator.</p>}
             {data.runs.map((r) => (
               <RunCard key={r.id} run={r} isNew={newRuns.has(r.id)} />
             ))}
@@ -277,12 +277,12 @@ export function LiveOps() {
 
         <section>
           <div className="mb-2 flex flex-wrap items-center gap-1">
-            <h2 className="mr-2 text-sm font-semibold uppercase tracking-wide text-stone-500">Event stream</h2>
+            <h2 className="mr-2 text-sm font-semibold text-slate-500">Event stream</h2>
             {FILTERS.map((f) => (
               <button
                 key={f.id}
                 onClick={() => setFilter(f.id)}
-                className={`rounded-full px-2 py-0.5 text-[11px] ${filter === f.id ? "bg-emerald-800 text-white" : "bg-white text-stone-600 hover:bg-stone-200"}`}
+                className={`rounded-full px-2 py-0.5 text-[11px] ${filter === f.id ? "bg-oak-800 text-white" : "bg-white text-slate-600 hover:bg-slate-200"}`}
               >
                 {f.label}
               </button>
@@ -290,10 +290,10 @@ export function LiveOps() {
           </div>
           <ul className="flex flex-col gap-1.5">
             {events.map(({ e, d }) => (
-              <li key={e.id} className={`animate-slide-in flex items-start gap-2 rounded-lg border border-l-4 border-stone-200 bg-white px-3 py-2 text-sm shadow-sm ${TONE[d.tone]}`}>
+              <li key={e.id} className={`animate-slide-in flex items-start gap-2 rounded-lg border border-l-4 border-slate-200 bg-white px-3 py-2 text-sm shadow-sm ${TONE[d.tone]}`}>
                 <span>{d.icon}</span>
-                <span className="flex-1 text-stone-700">{d.text}</span>
-                <span className="shrink-0 text-[10px] text-stone-400">{clock(e.at)}</span>
+                <span className="flex-1 text-slate-700">{d.text}</span>
+                <span className="shrink-0 text-[10px] text-slate-400">{clock(e.at)}</span>
               </li>
             ))}
           </ul>

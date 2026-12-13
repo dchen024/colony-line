@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { EarTipMark } from "../ear-tip-mark";
 
 type Persona = { id: string; name: string; role: string; label: string };
-type Bubble = { from: "me" | "bot" | "note"; text: string };
+type Bubble = { from: "me" | "bot" | "note"; text: string; image?: string };
 
 const SAMPLE_PIN = { lat: 38.4398, lng: -122.7152 }; // downtown Santa Rosa (demo pin)
 
@@ -14,6 +15,17 @@ const SUGGESTIONS: Record<string, string[]> = {
   trapping_coordinator: ["What's pending for review?", "LOGIN", "Assign Dev to the Mill Creek site"],
   clinic_coordinator: ["Which clinic days still have space?", "What's pending?"],
 };
+
+/** Shrink a photo to at most 1280px on its long side, as JPEG, before upload. */
+async function resizeToDataUrl(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
 
 /** One random id per browser, so each visitor's "public" chat is separate. */
 function sessionId(): string {
@@ -32,7 +44,7 @@ function Formatted({ text }: { text: string }) {
     <>
       {parts.map((part, i) =>
         /^https?:\/\//.test(part) ? (
-          <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all text-emerald-700 underline">
+          <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all text-oak-700 underline">
             {part}
           </a>
         ) : /^\*{1,2}[^*]+\*{1,2}$/.test(part) ? (
@@ -66,16 +78,16 @@ export default function Simulator() {
   const bubbles = chats[persona] ?? [];
   const push = (b: Bubble) => setChats((c) => ({ ...c, [persona]: [...(c[persona] ?? []), b] }));
 
-  async function send(body: string, pin?: { lat: number; lng: number }) {
-    if (!body.trim() && !pin) return;
-    push({ from: "me", text: pin ? "📍 Shared a location pin" : body });
+  async function send(body: string, pin?: { lat: number; lng: number }, photo?: string) {
+    if (!body.trim() && !pin && !photo) return;
+    push({ from: "me", text: pin ? "📍 Shared a location pin" : body, image: photo });
     setText("");
     setBusy(true);
     try {
       const res = await fetch("/api/simulator", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ persona, sessionId: sessionId(), text: pin ? "" : body, ...(pin ?? {}) }),
+        body: JSON.stringify({ persona, sessionId: sessionId(), text: pin ? "" : body, ...(pin ?? {}), ...(photo ? { photo } : {}) }),
       });
       const data = await res.json();
       if (data.reply) push({ from: "bot", text: data.reply });
@@ -89,10 +101,10 @@ export default function Simulator() {
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center gap-6 bg-stone-100 px-4 py-8 text-stone-900">
+    <div className="flex min-h-full flex-1 flex-col items-center gap-6 bg-fog px-4 py-8 text-slate-900">
       <header className="max-w-md text-center">
-        <h1 className="text-2xl font-semibold">Colony Line simulator</h1>
-        <p className="mt-1 text-sm text-stone-600">
+        <h1 className="font-display text-2xl font-semibold">Colony Line simulator</h1>
+        <p className="mt-1 text-sm text-slate-600">
           Try FFSC&apos;s messaging assistant as the public or as a volunteer. Same assistant as WhatsApp.
           All sites and people are fake demo data.
         </p>
@@ -101,7 +113,7 @@ export default function Simulator() {
       <label className="flex w-full max-w-sm flex-col gap-1 text-sm">
         <span className="font-medium">Message as</span>
         <select
-          className="rounded-lg border border-stone-300 bg-white px-3 py-2"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2"
           value={persona}
           onChange={(e) => setPersona(e.target.value)}
         >
@@ -113,24 +125,24 @@ export default function Simulator() {
         </select>
       </label>
 
-      <div className="flex h-[620px] w-full max-w-sm flex-col overflow-hidden rounded-[2.5rem] border-[10px] border-stone-900 bg-[#efe7dc] shadow-xl">
-        <div className="flex items-center gap-3 bg-emerald-800 px-4 py-3 text-white">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-lg">🐾</div>
+      <div className="flex h-[620px] w-full max-w-sm flex-col overflow-hidden rounded-[2.5rem] border-[10px] border-slate-900 bg-[#efe7dc] shadow-xl">
+        <div className="flex items-center gap-3 bg-oak-800 px-4 py-3 text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-chalk"><EarTipMark className="h-6 w-6 text-oak-700" /></div>
           <div className="leading-tight">
             <div className="font-semibold">FFSC Colony Line</div>
-            <div className="text-xs text-emerald-100">{current ? `you: ${current.label}` : "loading…"}</div>
+            <div className="text-xs text-oak-100">{current ? `you: ${current.label}` : "loading…"}</div>
           </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
           {bubbles.length === 0 && (
             <div className="mt-4 flex flex-col gap-2">
-              <p className="text-center text-xs text-stone-500">Try one:</p>
+              <p className="text-center text-xs text-slate-500">Try one:</p>
               {(SUGGESTIONS[current?.role ?? "public"] ?? []).map((s) => (
                 <button
                   key={s}
                   onClick={() => send(s)}
-                  className="rounded-xl bg-white/80 px-3 py-2 text-left text-sm text-stone-700 hover:bg-white"
+                  className="rounded-xl bg-white/80 px-3 py-2 text-left text-sm text-slate-700 hover:bg-white"
                 >
                   {s}
                 </button>
@@ -139,7 +151,7 @@ export default function Simulator() {
           )}
           {bubbles.map((b, i) =>
             b.from === "note" ? (
-              <div key={i} className="self-center rounded bg-stone-200/80 px-2 py-0.5 font-mono text-[10px] text-stone-500">
+              <div key={i} className="self-center rounded bg-slate-200/80 px-2 py-0.5 font-mono text-[10px] text-slate-500">
                 {b.text}
               </div>
             ) : (
@@ -149,16 +161,20 @@ export default function Simulator() {
                   b.from === "me" ? "self-end rounded-br-sm bg-[#d9fdd3]" : "self-start rounded-bl-sm bg-white"
                 }`}
               >
+                {b.image && (
+                  // eslint-disable-next-line @next/next/no-img-element -- local preview of the user's own upload
+                  <img src={b.image} alt="Your photo" className="mb-1 max-h-48 rounded-xl object-cover" />
+                )}
                 <Formatted text={b.text} />
               </div>
             ),
           )}
-          {busy && <div className="self-start rounded-2xl bg-white px-3 py-2 text-sm text-stone-400">typing…</div>}
+          {busy && <div className="self-start rounded-2xl bg-white px-3 py-2 text-sm text-slate-400">typing…</div>}
           <div ref={bottom} />
         </div>
 
         <form
-          className="flex items-center gap-2 border-t border-stone-300 bg-stone-50 p-2"
+          className="flex items-center gap-2 border-t border-slate-300 bg-slate-50 p-2"
           onSubmit={(e) => {
             e.preventDefault();
             send(text);
@@ -173,8 +189,23 @@ export default function Simulator() {
           >
             📍
           </button>
+          <label title="Send a photo" className={`cursor-pointer rounded-full px-1 text-xl ${busy ? "pointer-events-none opacity-40" : ""}`}>
+            📷
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                const dataUrl = await resizeToDataUrl(file);
+                await send(text, undefined, dataUrl);
+              }}
+            />
+          </label>
           <input
-            className="flex-1 rounded-full border border-stone-300 bg-white px-4 py-2 text-sm outline-none focus:border-emerald-600"
+            className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm outline-none focus:border-oak-600"
             placeholder="Message"
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -183,7 +214,7 @@ export default function Simulator() {
           <button
             type="submit"
             disabled={busy || !text.trim()}
-            className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+            className="rounded-full bg-oak-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
           >
             Send
           </button>

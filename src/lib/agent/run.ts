@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { systemPrompt } from "./prompt";
+import type { Photo } from "@/lib/photos";
 import type { RunTrace } from "./trace";
 import { type ToolContext, runTool, toolDefinitionsFor } from "./tools";
 
@@ -15,7 +16,7 @@ const client = () => (_client ??= new Anthropic());
 export type HistoryTurn = { role: "user" | "assistant"; text: string };
 
 /** Merge consecutive same-role turns so the conversation strictly alternates and starts with the user. */
-function toMessages(history: HistoryTurn[], latest: string): Anthropic.MessageParam[] {
+function toMessages(history: HistoryTurn[], latest: string, photos: Photo[] = []): Anthropic.MessageParam[] {
   const turns = [...history, { role: "user" as const, text: latest }];
   const out: { role: "user" | "assistant"; text: string }[] = [];
   for (const t of turns) {
@@ -25,7 +26,19 @@ function toMessages(history: HistoryTurn[], latest: string): Anthropic.MessagePa
     else out.push({ ...t });
   }
   while (out[0]?.role === "assistant") out.shift();
-  return out.map((t) => ({ role: t.role, content: t.text }));
+  const messages: Anthropic.MessageParam[] = out.map((t) => ({ role: t.role, content: t.text }));
+  // Photos go with the newest user message, image first, then the words.
+  const last = messages.at(-1);
+  if (photos.length && last?.role === "user") {
+    last.content = [
+      ...photos.map((p) => ({
+        type: "image" as const,
+        source: { type: "base64" as const, media_type: p.mediaType as "image/jpeg" | "image/png" | "image/gif" | "image/webp", data: p.base64 },
+      })),
+      { type: "text" as const, text: String(last.content) },
+    ];
+  }
+  return messages;
 }
 
 /**
@@ -37,12 +50,14 @@ export async function runAgent(params: {
   history: HistoryTurn[];
   text: string;
   trace?: RunTrace;
-}): Promise<{ reply: string; toolsUsed: string[] }> {
+  photos?: Photo[];
+}): Promise<{ reply: string; toolsUsed: string[]; blocked: boolean }> {
   const trace = params.trace;
+  let blocked = false;
   const { ctx } = params;
   const tools = toolDefinitionsFor(ctx.actor);
   const system = systemPrompt(ctx.actor, ctx.channel);
-  const messages = toMessages(params.history, params.text);
+  const messages = toMessages(params.history, params.text, params.photos);
   const toolsUsed: string[] = [];
 
   for (let step = 0; step < MAX_STEPS; step++) {
@@ -61,7 +76,7 @@ export async function runAgent(params: {
       await trace.addTokens(response.usage.input_tokens, response.usage.output_tokens);
       await trace.finish(thinking, response.stop_reason === "refusal" ? "blocked" : "done", response.stop_reason ?? undefined);
     }
-    if (response.stop_reason === "refusal") return { reply: FALLBACK_REPLY, toolsUsed };
+    if (response.stop_reason === "refusal") return { reply: FALLBACK_REPLY, toolsUsed, blocked: true };
 
     const toolUses = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
     if (response.stop_reason !== "tool_use" || toolUses.length === 0) {
@@ -70,7 +85,7 @@ export async function runAgent(params: {
         .map((b) => b.text)
         .join("\n")
         .trim();
-      return { reply: text || FALLBACK_REPLY, toolsUsed };
+      return { reply: text || FALLBACK_REPLY, toolsUsed, blocked };
     }
 
     // Keep the assistant turn unchanged (including thinking blocks), then answer every tool call in one user turn.
@@ -80,6 +95,7 @@ export async function runAgent(params: {
       toolUses.map(async (t, i) => {
         toolsUsed.push(t.name);
         const r = await runTool(t.name, t.input, ctx);
+        if (r.blocked) blocked = true;
         trace?.mark(idxs[i], r.blocked ? "blocked" : r.isError ? "error" : "done", r.isError ? r.content : undefined);
         return { type: "tool_result" as const, tool_use_id: t.id, content: r.content, is_error: r.isError };
       }),
@@ -87,5 +103,5 @@ export async function runAgent(params: {
     await trace?.flush();
     messages.push({ role: "user", content: results });
   }
-  return { reply: "Sorry, that took too many steps. Could you say it a different way?", toolsUsed };
+  return { reply: "Sorry, that took too many steps. Could you say it a different way?", toolsUsed, blocked };
 }

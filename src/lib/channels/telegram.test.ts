@@ -39,3 +39,13 @@ describe("toTelegramHtml", () => {
     expect(toTelegramHtml("**Mill Creek** <b> & *next*")).toBe("<b>Mill Creek</b> &lt;b&gt; &amp; <b>next</b>");
   });
 });
+
+describe("reactionFor", () => {
+  it("sums up what the assistant did", async () => {
+    const { reactionFor } = await import("./telegram");
+    expect(reactionFor(["site_briefing"], true)).toBe("🗿");
+    expect(reactionFor(["clinic_availability", "book_slot"], false)).toBe("⚡");
+    expect(reactionFor(["my_next_site", "log_trap_night"], false)).toBe("✍");
+    expect(reactionFor(["answer_faq"], false)).toBe("👍");
+  });
+});

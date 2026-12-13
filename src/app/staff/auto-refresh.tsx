@@ -48,22 +48,22 @@ export function AutoRefresh({ intervalMs = 2000 }: { intervalMs?: number }) {
                   <div
                     className={`flex w-80 items-start gap-3 rounded-2xl border bg-white p-3 shadow-lg transition-all ${
                       t.visible ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"
-                    } ${latest.urgent ? "border-red-300" : "border-stone-200"}`}
+                    } ${latest.urgent ? "border-red-300" : "border-slate-200"}`}
                   >
                     <div className="flex-1">
-                      <div className={`text-sm font-semibold ${latest.urgent ? "text-red-700" : "text-stone-900"}`}>{title}</div>
-                      <div className="mt-0.5 text-xs text-stone-500">{description}</div>
+                      <div className={`text-sm font-semibold ${latest.urgent ? "text-red-700" : "text-slate-900"}`}>{title}</div>
+                      <div className="mt-0.5 text-xs text-slate-500">{description}</div>
                     </div>
                     <button
                       onClick={() => {
                         window.scrollTo({ top: 0, behavior: "smooth" });
                         toast.dismiss(t.id);
                       }}
-                      className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-medium text-white"
+                      className="rounded-full bg-oak-700 px-3 py-1 text-xs font-medium text-white"
                     >
                       View
                     </button>
-                    <button onClick={() => toast.dismiss(t.id)} className="text-stone-400 hover:text-stone-600" aria-label="Close">
+                    <button onClick={() => toast.dismiss(t.id)} className="text-slate-400 hover:text-slate-600" aria-label="Close">
                       ✕
                     </button>
                   </div>
@@ -96,11 +96,11 @@ export function AutoRefresh({ intervalMs = 2000 }: { intervalMs?: number }) {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-        status === "live" ? "bg-emerald-50 text-emerald-700" : "bg-stone-200 text-stone-500"
+        status === "live" ? "bg-oak-50 text-oak-700" : "bg-slate-200 text-slate-500"
       }`}
       title="Updates within about 2 seconds"
     >
-      <span className={`h-2 w-2 rounded-full ${status === "live" ? "animate-pulse bg-emerald-500" : "bg-stone-400"}`} />
+      <span className={`h-2 w-2 rounded-full ${status === "live" ? "animate-pulse bg-oak-500" : "bg-slate-400"}`} />
       {status === "live" ? "Live" : "Reconnecting…"}
     </span>
   );
