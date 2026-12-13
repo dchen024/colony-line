@@ -2,7 +2,7 @@
 
 **Every text from the field becomes a record.**
 
-[![Watch the 3-minute demo](https://img.youtube.com/vi/iUn7alNt7dg/maxresdefault.jpg)](https://youtu.be/iUn7alNt7dg)
+[![Watch the 3-minute demo](https://img.youtube.com/vi/iUn7alNt7dg/hqdefault.jpg)](https://youtu.be/iUn7alNt7dg)
 
 Colony Line is a messaging assistant for Forgotten Felines of Sonoma County (FFSC), a spay and neuter clinic for community cats. Trappers, caretakers and neighbors text it the way they already text staff. It answers questions from FFSC's approved facts, turns messy updates into draft records, books and takes deposits for clinic spots, and puts everything in front of staff to accept in one tap.
 
