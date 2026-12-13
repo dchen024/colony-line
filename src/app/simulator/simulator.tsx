@@ -1,12 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { EarTipMark } from "../ear-tip-mark";
 
 type Persona = { id: string; name: string; role: string; label: string };
 type Bubble = { from: "me" | "bot" | "note"; text: string; image?: string };
 
 const SAMPLE_PIN = { lat: 38.4398, lng: -122.7152 }; // downtown Santa Rosa (demo pin)
+
+const ROLE_HINT: Record<string, string> = {
+  public: "Not invited. Questions, cat reports, bookings.",
+  caretaker: "Feeds a colony. Sees only that colony.",
+  trapper: "Field briefings and trap nights for their own sites.",
+  trapping_coordinator: "Staff. Reviews drafts, assigns trappers.",
+  clinic_coordinator: "Staff. Clinic days, bookings, refunds.",
+};
 
 const SUGGESTIONS: Record<string, string[]> = {
   public: ["Do you guys pick up stray cats?", "There are like 6 cats behind my shop", "Can you fix my own cat?", "One of them is bleeding and can't walk"],
@@ -101,32 +110,47 @@ export default function Simulator() {
   }
 
   return (
-    <div className="flex min-h-full flex-1 flex-col items-center gap-6 bg-fog px-4 py-8 text-slate-900">
-      <header className="max-w-md text-center">
-        <h1 className="font-display text-2xl font-semibold">Colony Line simulator</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Try FFSC&apos;s messaging assistant as the public or as a volunteer. Same assistant as WhatsApp.
-          All sites and people are fake demo data.
-        </p>
+    <div className="flex min-h-full flex-1 flex-col bg-fog text-ink">
+      <header className="mx-auto flex w-full max-w-5xl items-center gap-3 px-5 py-5">
+        <Link href="/" className="flex items-center gap-2">
+          <EarTipMark className="h-8 w-8 text-oak-700" />
+          <span className="font-display text-lg font-semibold">Colony Line</span>
+        </Link>
+        <span className="ml-auto text-sm text-ink/55">Simulator, with made-up demo data</span>
       </header>
 
-      <label className="flex w-full max-w-sm flex-col gap-1 text-sm">
-        <span className="font-medium">Message as</span>
-        <select
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2"
-          value={persona}
-          onChange={(e) => setPersona(e.target.value)}
-        >
-          {personas.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.role === "public" ? p.name : `${p.name} · ${p.label}`}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="mx-auto grid w-full max-w-5xl flex-1 items-start gap-8 px-5 pb-10 md:grid-cols-[1fr_380px]">
+      <section>
+        <h1 className="font-display text-3xl font-semibold leading-tight">Message FFSC as anyone</h1>
+        <p className="mt-2 max-w-md text-ink/70">
+          The same assistant as the Telegram bot. Pick who you are, and it only does what that role allows.
+        </p>
+        <div role="radiogroup" aria-label="Message as" className="mt-6 grid gap-2 sm:grid-cols-2">
+          {personas.map((p) => {
+            const on = p.id === persona;
+            return (
+              <button
+                key={p.id}
+                role="radio"
+                aria-checked={on}
+                onClick={() => setPersona(p.id)}
+                className={`rounded-2xl px-4 py-3 text-left transition-colors ${
+                  on ? "bg-ink text-chalk" : "bg-white text-ink ring-1 ring-ink/10 hover:ring-ink/30"
+                }`}
+              >
+                <div className="font-display font-semibold">{p.role === "public" ? "A neighbor" : p.name}</div>
+                <div className={`text-sm ${on ? "text-chalk/70" : "text-ink/60"}`}>{ROLE_HINT[p.role] ?? p.label}</div>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-6 text-sm text-ink/55">
+          Coordinators can send <b>LOGIN</b> to open the review queue and Live ops with these same records.
+        </p>
+      </section>
 
-      <div className="flex h-[620px] w-full max-w-sm flex-col overflow-hidden rounded-[2.5rem] border-[10px] border-slate-900 bg-[#efe7dc] shadow-xl">
-        <div className="flex items-center gap-3 bg-oak-800 px-4 py-3 text-white">
+      <div className="mx-auto flex h-[640px] w-full max-w-sm flex-col overflow-hidden rounded-[2.5rem] border-[10px] border-ink bg-[#eef1ea] shadow-[0_30px_70px_-35px_rgba(30,42,58,0.55)] md:sticky md:top-6">
+        <div className="flex items-center gap-3 bg-oak-700 px-4 py-3 text-white">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-chalk"><EarTipMark className="h-6 w-6 text-oak-700" /></div>
           <div className="leading-tight">
             <div className="font-semibold">FFSC Colony Line</div>
@@ -219,6 +243,7 @@ export default function Simulator() {
             Send
           </button>
         </form>
+      </div>
       </div>
     </div>
   );

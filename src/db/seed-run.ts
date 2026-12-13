@@ -28,7 +28,7 @@ export async function runSeed(): Promise<string> {
     await d.execute(sql`TRUNCATE
     events_seen, drafts, conversations, messages, referrals, services, bookings, clinic_days,
     traps, trap_nights, assignments, cats, colonies, person_places, places,
-    audit_log, sessions, auth_links, people
+    audit_log, sessions, auth_links, agent_runs, telegram_links, people
     RESTART IDENTITY CASCADE`);
 
   // People: fictional seed people + real bootstrap admins
@@ -43,7 +43,7 @@ export async function runSeed(): Promise<string> {
     .values([
       ...admins.map((phone, i) => ({
         phone,
-        name: `Admin ${i + 1}`,
+        name: (process.env.BOOTSTRAP_ADMIN_NAMES ?? "").split(",")[i]?.trim() || `Admin ${i + 1}`,
         role: "admin" as const,
         status: "active" as const,
         optedInAt: new Date(),

@@ -60,3 +60,34 @@ body {
 
 /* Hold the hero animation until it's on screen */
 .hero-wait .hero-step { animation-play-state: paused; }
+
+/* Pitch slides: slide in from the direction you're moving, items enter in sequence */
+.slide {
+  opacity: 0;
+  transform: translateX(calc(var(--dir) * 60px)) scale(0.985);
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.slide[data-active="true"] { opacity: 1; transform: none; pointer-events: auto; }
+.slide .s-item {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: 0s;
+}
+.slide[data-active="true"] .s-item {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(0.12s + var(--i, 0) * 0.07s);
+}
+/* A dot of attention travels along the flow arrows */
+.flow-dot { color: var(--color-oak-500); font-size: 1.25rem; line-height: 1; display: inline-block; }
+.slide[data-active="true"] .flow-dot { animation: nudge 1.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 0.07s + 0.6s); }
+.slide[data-active="true"] .flow-dot-down { animation-name: nudge-down; }
+@keyframes nudge { 0%, 100% { transform: translateX(0); opacity: 0.6; } 50% { transform: translateX(4px); opacity: 1; } }
+@keyframes nudge-down { 0%, 100% { transform: translateY(0); opacity: 0.6; } 50% { transform: translateY(3px); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide .s-item { transition: opacity 0.2s ease; transform: none !important; }
+  .slide[data-active="true"] .flow-dot { animation: none; }
+}
