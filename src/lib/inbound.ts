@@ -3,7 +3,8 @@ import { db, schema } from "@/db/client";
 import { resolveActor } from "./actor";
 import { runAgent, type HistoryTurn } from "./agent/run";
 import type { Channel } from "./phone";
-import type { Actor } from "./roles";
+import { createLoginLink } from "./auth";
+import { type Actor, canUseDashboard } from "./roles";
 
 export type InboundMessage = {
   channel: Channel;
@@ -82,6 +83,15 @@ export async function handleInbound(msg: InboundMessage): Promise<{ reply: strin
   }
   if (keyword === "START" && actor.role === "public") {
     await d.update(schema.people).set({ optedOut: false }).where(eq(schema.people.phone, msg.phone));
+  }
+
+  // Dashboard sign-in link, handled in code (never by the model).
+  if (keyword === "LOGIN") {
+    if (actor.role !== "public" && canUseDashboard(actor.role)) {
+      const link = await createLoginLink(actor.personId);
+      return storeReply(msg, actor, `Here's your dashboard sign-in link. It works once, for 10 minutes:\n${link}`, ["login_link"]);
+    }
+    return storeReply(msg, actor, "LOGIN is for FFSC coordinators and admins. I can still help with questions or cat reports here.", []);
   }
 
   if (actor.role === "public" && (await overPublicRateLimit(msg.phone))) {

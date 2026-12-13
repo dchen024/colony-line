@@ -30,6 +30,9 @@ const TOWNS = [
   { town: "Healdsburg", lat: 38.6105, lng: -122.8692, weight: 3 },
 ] as const;
 
+/** Town centers, for placing reports that have a town but no pin. Santa Rosa first (the default). */
+export const TOWN_CENTERS = TOWNS.map(({ town, lat, lng }) => ({ town, lat, lng }));
+
 const STREETS = [
   "Elm St", "Oak Ave", "Willow Way", "Juniper Ct", "Harvest Ln", "Quarry Rd", "Fennel Dr",
   "Larkspur St", "Granary Ave", "Orchard View Rd", "Cedar Loop", "Mill Creek Rd", "Poppy Pl",
