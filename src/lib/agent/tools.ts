@@ -3,8 +3,9 @@ import { and, asc, desc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db/client";
 import type { Channel } from "@/lib/phone";
-import { type Actor, type ToolName, bookingKindsFor, canSeePlace, canUseTool, toolsFor } from "@/lib/roles";
+import { type Actor, type ToolName, canSeePlace, canUseTool, toolsFor } from "@/lib/roles";
 import { FFSC_KNOWLEDGE } from "./knowledge";
+import { BookingError, cancelOrCheckIn, holdAndCheckout } from "@/lib/bookings";
 
 export type ToolContext = {
   actor: Actor;
@@ -201,11 +202,21 @@ const TOOLS = [
 
   def({
     name: "book_slot",
-    description: "Reserve clinic spots and send a payment link. (Coming in the next build.)",
-    input: z.object({ date: z.string(), cats: z.number().int().min(1).max(10) }),
-    run: async (_input, ctx) => {
-      if (bookingKindsFor(ctx.actor.role).length === 0) throw new ToolError("This role can't book clinic spots.");
-      throw new ToolError("Booking isn't switched on yet. Tell them to call the front desk at (707) 576-7999 for now.");
+    description:
+      "Hold clinic spots for 15 minutes and get a payment link (Whop). Public/caretakers: community-cat clinic, $50 per cat contribution. Trappers: trapper clinic with a refundable deposit. Check clinic_availability first and confirm the date and number of cats with the person before calling. Send them the pay_link exactly as returned.",
+    input: z.object({
+      date: z.string().describe("Clinic date as YYYY-MM-DD, from clinic_availability"),
+      cats: z.number().int().min(1).max(10),
+      place_id: z.number().int().optional().describe("Trappers: the site the cats come from, if known"),
+    }),
+    run: async (input, ctx) => {
+      try {
+        if (input.place_id && !canSeePlace(ctx.actor, input.place_id)) throw new ToolError("That site isn't one this person can book for.");
+        return await holdAndCheckout(ctx.actor, input.date, input.cats, input.place_id ?? null);
+      } catch (err) {
+        if (err instanceof BookingError) throw new ToolError(err.message);
+        throw err;
+      }
     },
   }),
 
@@ -444,17 +455,29 @@ const TOOLS = [
 
   def({
     name: "cancel_booking",
-    description: "Cancel a booking (clinic coordinator). (Refunds come with payments in the next build.)",
+    description: "Cancel a booking by number (clinic coordinator). Refunds the Whop payment if it was paid, and tells the person.",
     input: z.object({ booking_id: z.number().int() }),
     run: async (input, ctx) => {
-      const rows = await db()
-        .update(schema.bookings)
-        .set({ status: "cancelled" })
-        .where(eq(schema.bookings.id, input.booking_id))
-        .returning({ id: schema.bookings.id });
-      if (rows.length === 0) throw new ToolError("No booking with that id.");
-      await audit(ctx, "booking.cancelled", "booking", String(input.booking_id));
-      return { cancelled: true, booking_id: input.booking_id };
+      try {
+        return { result: await cancelOrCheckIn(input.booking_id, "cancel", personId(ctx.actor)) };
+      } catch (err) {
+        if (err instanceof BookingError) throw new ToolError(err.message);
+        throw err;
+      }
+    },
+  }),
+
+  def({
+    name: "check_in_booking",
+    description: "Check in a trapper's booking when the cats arrive (clinic coordinator). Refunds their deposit through Whop and tells them.",
+    input: z.object({ booking_id: z.number().int() }),
+    run: async (input, ctx) => {
+      try {
+        return { result: await cancelOrCheckIn(input.booking_id, "check_in", personId(ctx.actor)) };
+      } catch (err) {
+        if (err instanceof BookingError) throw new ToolError(err.message);
+        throw err;
+      }
     },
   }),
 ] as const;

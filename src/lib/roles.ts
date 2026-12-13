@@ -37,6 +37,7 @@ export const TOOL_NAMES = [
   "site_lookup",
   "block_day",
   "cancel_booking",
+  "check_in_booking",
 ] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
@@ -65,7 +66,7 @@ const TOOLS_BY_ROLE: Record<ActorRole, ToolName[]> = {
     "list_pending",
     "site_lookup",
   ],
-  clinic_coordinator: [...EVERYONE, "book_slot", "list_pending", "site_lookup", "block_day", "cancel_booking"],
+  clinic_coordinator: [...EVERYONE, "book_slot", "list_pending", "site_lookup", "block_day", "cancel_booking", "check_in_booking"],
   admin: [...TOOL_NAMES],
 };
 

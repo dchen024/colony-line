@@ -194,6 +194,10 @@ export const bookings = pgTable(
     priceCents: integer("price_cents").notNull(),
     whopVariantId: text("whop_variant_id"),
     whopPaymentId: text("whop_payment_id"),
+    /** null | pending | refunded. Pending refunds are retried by a scheduled function. */
+    refundStatus: text("refund_status"),
+    refundAttempts: integer("refund_attempts").notNull().default(0),
+    refundError: text("refund_error"),
     createdAt: createdAt(),
   },
   (t) => [index("bookings_day_idx").on(t.clinicDayId), uniqueIndex("bookings_variant_idx").on(t.whopVariantId)],
