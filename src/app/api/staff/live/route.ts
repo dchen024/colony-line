@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db, schema } from "@/db/client";
 import { currentStaff } from "@/lib/auth";
@@ -42,6 +42,7 @@ export async function GET() {
     })
     .from(schema.auditLog)
     .leftJoin(schema.people, eq(schema.auditLog.actorId, schema.people.id))
+    .where(ne(schema.auditLog.action, "seed")) // maintenance, not an event staff care about
     .orderBy(desc(schema.auditLog.id))
     .limit(60);
 
