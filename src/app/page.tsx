@@ -39,7 +39,7 @@ export default function Home() {
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-8 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
           <div>
             <h1 className="font-display text-[2.6rem] font-semibold leading-[1.05] tracking-tight text-ink sm:text-6xl">
-              Trappers text from the field. Staff stop retyping it.
+              Every text from the field becomes a record.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink/75">
               Forgotten Felines of Sonoma County has one goal: spay and neuter every unowned cat in the county. Its volunteer trappers send

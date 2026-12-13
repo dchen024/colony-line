@@ -8,7 +8,7 @@ const body = Atkinson_Hyperlegible({ variable: "--font-atkinson", subsets: ["lat
 
 export const metadata: Metadata = {
   title: "Colony Line · Forgotten Felines of Sonoma County",
-  description: "Trappers, caretakers and neighbors message FFSC. Colony Line turns those messages into records staff accept in one tap.",
+  description: "Every text from the field becomes a record. Trappers, caretakers and neighbors message FFSC; Colony Line drafts the records for staff to accept.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
