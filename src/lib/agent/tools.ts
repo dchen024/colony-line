@@ -6,6 +6,7 @@ import type { Channel } from "@/lib/phone";
 import { type Actor, type ToolName, canSeePlace, canUseTool, toolsFor } from "@/lib/roles";
 import { FFSC_KNOWLEDGE } from "./knowledge";
 import { BookingError, cancelOrCheckIn, holdAndCheckout } from "@/lib/bookings";
+import { findClinicsOnWeb } from "@/lib/string";
 
 export type ToolContext = {
   actor: Actor;
@@ -28,6 +29,8 @@ const def = <S extends z.ZodType>(t: ToolDef<S>) => t;
 const isoToday = () => new Date().toISOString().slice(0, 10);
 
 class ToolError extends Error {}
+/** A request outside the person's role or site scope. Shown as ⛔ in Live Ops. */
+class BlockedError extends ToolError {}
 
 function personId(actor: Actor): number | null {
   return actor.role === "public" ? null : actor.personId;
@@ -75,20 +78,25 @@ async function findVisiblePlace(ctx: ToolContext, ref: { place_id?: number; plac
   if (ref.place_id) {
     rows = await d.select().from(schema.places).where(eq(schema.places.id, ref.place_id)).limit(1);
   } else if (ref.place) {
-    const q = `%${ref.place.trim()}%`;
-    rows = await d
-      .select()
-      .from(schema.places)
-      .where(or(ilike(schema.places.label, q), ilike(schema.places.address, q)))
-      .limit(10);
+    // Match by words, so "Willow feed store" finds "Willow, feed store back fence".
+    const words = ref.place
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 3 && !["the", "site", "and", "for", "colony", "near"].includes(w))
+      .slice(0, 6);
+    const haystack = sql`lower(${schema.places.label} || ' ' || ${schema.places.address} || ' ' || ${schema.places.town})`;
+    rows = words.length
+      ? await d
+          .select()
+          .from(schema.places)
+          .where(and(...words.map((w) => sql`${haystack} like ${`%${w}%`}`)))
+          .limit(10)
+      : [];
   }
   const visible = rows.filter((p) => canSeePlace(ctx.actor, p.id));
   if (visible.length === 0) {
-    throw new ToolError(
-      rows.length > 0
-        ? "That site is not one this person is assigned to. Do not share anything about it."
-        : "No matching site found.",
-    );
+    if (rows.length > 0) throw new BlockedError("That site is not one this person is assigned to. Do not share anything about it.");
+    throw new ToolError("No matching site found.");
   }
   return visible;
 }
@@ -211,7 +219,7 @@ const TOOLS = [
     }),
     run: async (input, ctx) => {
       try {
-        if (input.place_id && !canSeePlace(ctx.actor, input.place_id)) throw new ToolError("That site isn't one this person can book for.");
+        if (input.place_id && !canSeePlace(ctx.actor, input.place_id)) throw new BlockedError("That site isn't one this person can book for.");
         return await holdAndCheckout(ctx.actor, input.date, input.cats, input.place_id ?? null);
       } catch (err) {
         if (err instanceof BookingError) throw new ToolError(err.message);
@@ -222,13 +230,31 @@ const TOOLS = [
 
   def({
     name: "find_other_clinic",
-    description: "Find other clinics for services FFSC does not offer (owned pets, dental, vaccines-only, emergencies). (Live search coming in the next build; returns approved referrals for now.)",
-    input: z.object({ service: z.string(), town: z.string().optional() }),
+    description:
+      "Find other clinics for services FFSC doesn't offer (owned-pet spay/neuter, dental, vaccines only, sick or injured pets). Returns FFSC's approved referrals first, then clinics found live on the web with String. Always present approved referrals first, and label web results as 'found online, not vetted by FFSC, call to confirm'. Never invent phone numbers for web results.",
+    input: z.object({
+      service: z.string().describe("What they need, e.g. 'dental cleaning', 'spay my own cat', 'vaccines'"),
+      town: z.string().optional().describe("Their town in Sonoma County; default Santa Rosa"),
+    }),
     run: async (input) => {
       const rows = await db().select().from(schema.referrals).where(eq(schema.referrals.source, "approved"));
       const q = input.service.toLowerCase();
-      const matches = rows.filter((r) => q.includes("emerg") || q.includes("hurt") ? r.service === "emergency care" : r.service !== "emergency care");
-      return { approved_referrals: matches.map(({ name, phone, address, hours, service }) => ({ name, phone, address, hours, service })) };
+      const emergency = /emerg|hurt|injur|bleed|sick|urgent/.test(q);
+      const approved = rows
+        .filter((r) => (emergency ? r.service === "emergency care" : r.service !== "emergency care"))
+        .map(({ name, phone, address, hours, service }) => ({ name, phone, address, hours, service }));
+      try {
+        const web = await findClinicsOnWeb(input.service, input.town ?? "Santa Rosa");
+        return {
+          approved_referrals: approved,
+          found_online: web.clinics,
+          found_online_note: "Found live on the web with String. Not vetted by FFSC; tell them to call to confirm services and prices.",
+          from_cache: web.cached,
+        };
+      } catch (err) {
+        console.error("String search failed", err);
+        return { approved_referrals: approved, found_online: [], found_online_note: "Web search is unavailable right now." };
+      }
     },
   }),
 
@@ -495,20 +521,22 @@ export function toolDefinitionsFor(actor: Actor): Anthropic.Tool[] {
 }
 
 /** Run one tool call. Re-checks the role, validates input, and never throws (errors go back to the model). */
-export async function runTool(name: string, rawInput: unknown, ctx: ToolContext): Promise<{ content: string; isError: boolean }> {
+export type ToolOutcome = { content: string; isError: boolean; blocked: boolean };
+
+export async function runTool(name: string, rawInput: unknown, ctx: ToolContext): Promise<ToolOutcome> {
   const tool = BY_NAME.get(name);
   if (!tool || !canUseTool(ctx.actor.role, tool.name)) {
-    return { content: "This tool is not available to this person.", isError: true };
+    return { content: "This tool is not available to this person.", isError: true, blocked: true };
   }
   const parsed = tool.input.safeParse(rawInput);
-  if (!parsed.success) return { content: `Invalid input: ${parsed.error.message}`, isError: true };
+  if (!parsed.success) return { content: `Invalid input: ${parsed.error.message}`, isError: true, blocked: false };
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const result = await (tool.run as (i: any, c: ToolContext) => Promise<unknown>)(parsed.data, ctx);
-    return { content: JSON.stringify(result), isError: false };
+    return { content: JSON.stringify(result), isError: false, blocked: false };
   } catch (err) {
-    if (err instanceof ToolError) return { content: err.message, isError: true };
+    if (err instanceof ToolError) return { content: err.message, isError: true, blocked: err instanceof BlockedError };
     console.error(`tool ${name} failed`, err);
-    return { content: "Something went wrong looking that up.", isError: true };
+    return { content: "Something went wrong looking that up.", isError: true, blocked: false };
   }
 }

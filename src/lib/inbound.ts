@@ -2,6 +2,8 @@ import { and, desc, eq, gte } from "drizzle-orm";
 import { db, schema } from "@/db/client";
 import { resolveActor } from "./actor";
 import { runAgent, type HistoryTurn } from "./agent/run";
+import { RunTrace } from "./agent/trace";
+import { ROLE_LABELS } from "./roles";
 import type { Channel } from "./phone";
 import { createLoginLink } from "./auth";
 import { type Actor, canUseDashboard } from "./roles";
@@ -75,9 +77,33 @@ export async function handleInbound(msg: InboundMessage): Promise<{ reply: strin
 
   if (!text) return { reply: null, actor, toolsUsed: [] };
 
+  const trace = await RunTrace.start({
+    phone: msg.phone,
+    channel: msg.channel,
+    role: actor.role,
+    actorName: actor.role === "public" ? null : actor.name,
+    input: text.slice(0, 500),
+  });
+  await trace.add("received", `Message on ${msg.channel}`);
+  await trace.add("identified", actor.role === "public" ? "Public (not invited)" : `${actor.name} · ${ROLE_LABELS[actor.role]}`);
+
+  try {
+    const out = await respond(msg, actor, history, text, trace);
+    await trace.end(out.reply);
+    return out;
+  } catch (err) {
+    await trace.end(null, "error");
+    throw err;
+  }
+}
+
+async function respond(msg: InboundMessage, actor: Actor, history: HistoryTurn[], text: string, trace: RunTrace) {
+  const d = db();
+
   // Opt-out keywords, handled in code.
   const keyword = text.toUpperCase();
   if (keyword === "STOP" || keyword === "UNSUBSCRIBE") {
+    await trace.add("keyword", "Opt-out (STOP)");
     if (actor.role !== "public") await d.update(schema.people).set({ optedOut: true }).where(eq(schema.people.id, actor.personId));
     return storeReply(msg, actor, "You're unsubscribed and won't get more messages from FFSC Colony Line. Reply START to come back.", []);
   }
@@ -87,6 +113,7 @@ export async function handleInbound(msg: InboundMessage): Promise<{ reply: strin
 
   // Dashboard sign-in link, handled in code (never by the model).
   if (keyword === "LOGIN") {
+    await trace.add("keyword", "LOGIN", actor.role !== "public" && canUseDashboard(actor.role) ? "done" : "blocked");
     if (actor.role !== "public" && canUseDashboard(actor.role)) {
       const link = await createLoginLink(actor.personId);
       return storeReply(msg, actor, `Here's your dashboard sign-in link. It works once, for 10 minutes:\n${link}`, ["login_link"]);
@@ -95,6 +122,7 @@ export async function handleInbound(msg: InboundMessage): Promise<{ reply: strin
   }
 
   if (actor.role === "public" && (await overPublicRateLimit(msg.phone))) {
+    await trace.add("keyword", "Rate limited", "blocked");
     return { reply: null, actor, toolsUsed: [] };
   }
 
@@ -102,6 +130,7 @@ export async function handleInbound(msg: InboundMessage): Promise<{ reply: strin
     ctx: { actor, channel: msg.channel, lat: msg.lat, lng: msg.lng, sourceRef: msg.providerId },
     history,
     text,
+    trace,
   });
   return storeReply(msg, actor, reply, toolsUsed);
 }

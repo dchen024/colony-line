@@ -219,6 +219,8 @@ export const referrals = pgTable("referrals", {
   phone: text("phone"),
   address: text("address"),
   hours: text("hours"),
+  url: text("url"),
+  snippet: text("snippet"),
   source: referralSourceEnum("source").notNull(),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).defaultNow().notNull(),
 });
@@ -282,6 +284,34 @@ export const telegramLinks = pgTable("telegram_links", {
   phone: text("phone").notNull(), // E.164
   linkedAt: timestamp("linked_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+/** One row per inbound message the agent handles, with a live step-by-step trace for Live Ops. */
+export type RunStep = {
+  kind: "received" | "identified" | "keyword" | "model" | "tool" | "reply";
+  label: string;
+  status: "running" | "done" | "blocked" | "error";
+  ms?: number;
+  detail?: string;
+};
+export const agentRuns = pgTable(
+  "agent_runs",
+  {
+    id: serial("id").primaryKey(),
+    phone: text("phone").notNull(),
+    channel: channelEnum("channel").notNull(),
+    role: text("role").notNull(),
+    actorName: text("actor_name"),
+    input: text("input").notNull(),
+    status: text("status").notNull().default("running"), // running | done | error
+    steps: jsonb("steps").$type<RunStep[]>().notNull().default([]),
+    reply: text("reply"),
+    tokensIn: integer("tokens_in").notNull().default(0),
+    tokensOut: integer("tokens_out").notNull().default(0),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [index("agent_runs_started_idx").on(t.startedAt)],
+);
 
 /** Dedupe for Twilio MessageSid / Whop webhook-id / Tippy call id. */
 export const eventsSeen = pgTable("events_seen", {

@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { systemPrompt } from "./prompt";
+import type { RunTrace } from "./trace";
 import { type ToolContext, runTool, toolDefinitionsFor } from "./tools";
 
 export const AGENT_MODEL = process.env.AGENT_MODEL ?? "claude-opus-5-5";
@@ -35,7 +36,9 @@ export async function runAgent(params: {
   ctx: ToolContext;
   history: HistoryTurn[];
   text: string;
+  trace?: RunTrace;
 }): Promise<{ reply: string; toolsUsed: string[] }> {
+  const trace = params.trace;
   const { ctx } = params;
   const tools = toolDefinitionsFor(ctx.actor);
   const system = systemPrompt(ctx.actor, ctx.channel);
@@ -43,6 +46,7 @@ export async function runAgent(params: {
   const toolsUsed: string[] = [];
 
   for (let step = 0; step < MAX_STEPS; step++) {
+    const thinking = await trace?.begin("model", "Thinking");
     const response = await client().messages.create({
       model: AGENT_MODEL,
       max_tokens: 4000,
@@ -53,6 +57,10 @@ export async function runAgent(params: {
       cache_control: { type: "ephemeral" },
     });
 
+    if (trace && thinking !== undefined) {
+      await trace.addTokens(response.usage.input_tokens, response.usage.output_tokens);
+      await trace.finish(thinking, response.stop_reason === "refusal" ? "blocked" : "done", response.stop_reason ?? undefined);
+    }
     if (response.stop_reason === "refusal") return { reply: FALLBACK_REPLY, toolsUsed };
 
     const toolUses = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
@@ -67,13 +75,16 @@ export async function runAgent(params: {
 
     // Keep the assistant turn unchanged (including thinking blocks), then answer every tool call in one user turn.
     messages.push({ role: "assistant", content: response.content });
+    const idxs = trace ? await trace.beginMany("tool", toolUses.map((t) => t.name)) : [];
     const results = await Promise.all(
-      toolUses.map(async (t) => {
+      toolUses.map(async (t, i) => {
         toolsUsed.push(t.name);
         const r = await runTool(t.name, t.input, ctx);
+        trace?.mark(idxs[i], r.blocked ? "blocked" : r.isError ? "error" : "done", r.isError ? r.content : undefined);
         return { type: "tool_result" as const, tool_use_id: t.id, content: r.content, is_error: r.isError };
       }),
     );
+    await trace?.flush();
     messages.push({ role: "user", content: results });
   }
   return { reply: "Sorry, that took too many steps. Could you say it a different way?", toolsUsed };
