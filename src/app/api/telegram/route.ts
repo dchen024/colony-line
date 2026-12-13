@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       } else {
         await sendTelegram(
           event.chatId,
-          `Hi${event.firstName ? ` ${event.firstName}` : ""}! I'm Colony Line, the assistant for Forgotten Felines of Sonoma County. Ask me anything about FFSC, or tell me about outdoor cats you've seen.\n\nIf FFSC invited you as a volunteer or staff member, tap *Share my phone number* below to sign in.`,
+          `Hi! I'm Colony Line, the assistant for Forgotten Felines of Sonoma County. Ask me anything about FFSC, or tell me about outdoor cats you've seen.\n\nIf FFSC invited you as a volunteer or staff member, tap *Share my phone number* below to sign in.`,
           { askForPhone: true },
         );
       }
@@ -101,7 +101,8 @@ export async function POST(request: Request) {
       lng: event.lng,
       photos,
     });
-    if (reply) await sendTelegram(event.chatId, reply);
+    // Not signed in yet: keep the sign-in button under every reply, so no /start is needed.
+    if (reply) await sendTelegram(event.chatId, reply, { askForPhone: !link });
     await reactTo(event.chatId, event.messageId, reactionFor(toolsUsed, !!blocked));
   } catch (err) {
     console.error("telegram inbound failed", err);

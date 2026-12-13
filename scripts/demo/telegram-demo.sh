@@ -53,7 +53,6 @@ B
 ardia browse open "$TAB_URL" --here >/dev/null 2>&1 || true
 
 echo "Part 1: you're a member of the public (not signed in)."
-send "/start"
 send "Do you guys pick up stray cats?"
 send "There are about 6 cats behind the bakery on 4th St in Santa Rosa. One mom has kittens, none look hurt, and someone feeds them around 6pm."
 send "Can you fix my own cat? She also needs a dental cleaning. I'm in Petaluma."
