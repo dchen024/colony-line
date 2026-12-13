@@ -54,7 +54,7 @@ export type StaffUser = { id: number; name: string; phone: string; role: Role };
 /** The signed-in dashboard user, or null. Re-checks role and status on every request. */
 export async function currentStaff(): Promise<StaffUser | null> {
   const raw = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!raw) return null;
+  if (!raw) return demoStaff();
   const [row] = await db()
     .select({ person: schema.people })
     .from(schema.sessions)
@@ -62,8 +62,24 @@ export async function currentStaff(): Promise<StaffUser | null> {
     .where(and(eq(schema.sessions.id, sha256(raw)), gt(schema.sessions.expiresAt, new Date())))
     .limit(1);
   const p = row?.person;
-  if (!p || p.status !== "active" || !canUseDashboard(p.role)) return null;
+  if (!p || p.status !== "active" || !canUseDashboard(p.role)) return demoStaff();
   return { id: p.id, name: p.name, phone: p.phone, role: p.role };
+}
+
+/**
+ * Recording mode: with DEMO_OPEN_DASHBOARD=true, a visitor without a session sees the
+ * review queue and Live ops as the seeded trapping coordinator. Never an admin, so the
+ * People page stays locked. Turn the variable off after the demo.
+ */
+async function demoStaff(): Promise<StaffUser | null> {
+  if (process.env.DEMO_OPEN_DASHBOARD !== "true") return null;
+  const [p] = await db()
+    .select()
+    .from(schema.people)
+    .where(and(eq(schema.people.role, "trapping_coordinator"), eq(schema.people.status, "active")))
+    .orderBy(schema.people.id)
+    .limit(1);
+  return p ? { id: p.id, name: p.name, phone: p.phone, role: p.role } : null;
 }
 
 export async function endSession(): Promise<void> {

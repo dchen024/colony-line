@@ -81,7 +81,9 @@ export default function Simulator() {
       .catch(() => setPersonas([]));
   }, []);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [chats, persona, busy]);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chats, persona, busy]);
 
   const current = personas.find((p) => p.id === persona);
   const bubbles = chats[persona] ?? [];
