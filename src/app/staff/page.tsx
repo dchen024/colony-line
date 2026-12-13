@@ -87,7 +87,7 @@ async function Queue() {
         </div>
         <div className="flex items-center gap-2">
           <AutoRefresh />
-          <span className="rounded-full bg-white px-3 py-1 text-sm text-slate-600 shadow-sm">{views.length} waiting</span>
+          <span className="rounded-full bg-white px-3 py-1 text-sm text-slate-600 shadow-sm"><span className="font-display font-semibold">{views.length}</span> waiting</span>
         </div>
       </div>
 

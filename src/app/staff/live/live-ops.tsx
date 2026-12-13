@@ -189,7 +189,7 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
   return (
     <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
       <div className="text-[11px] font-medium text-slate-400">{label}</div>
-      <div className="mt-0.5 text-2xl font-semibold tabular-nums text-slate-900">{value}</div>
+      <div className="mt-0.5 font-display text-2xl font-semibold tabular-nums text-slate-900">{value}</div>
       {hint && <div className="text-[11px] text-slate-400">{hint}</div>}
     </div>
   );
